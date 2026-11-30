@@ -22,6 +22,7 @@ async function clip(seconds,aspect=null){
  if(!files.length)throw Error('Aguarde alguns segundos até haver vídeo suficiente para o primeiro corte.');
  const id=randomUUID(),list=path.join(session.dir,`concat-${id}.txt`),out=path.join(clips,`${id}.mp4`);
  const assFile=path.join(session.dir,`${id}.ass`);
+ const sample=path.join(session.dir,`${id}-sample.mp4`);
  const selected=files.slice(-(Math.ceil(seconds/5)+2));
  const concat=['-f','concat','-safe','0','-i',list];
  const ffmpeg=['-hide_banner','-loglevel','error','-y'];
@@ -29,18 +30,19 @@ async function clip(seconds,aspect=null){
  try{
   await fs.promises.writeFile(list,selected.map(file=>`file '${path.join(session.dir,file).replace(/\\/g,'/').replace(/'/g,"'\\''")}'`).join('\n'));
   const config=geminiConfig();
-  const captions=session.subtitles!==false&&aspect?await transcribeClip(runFile,list,config,0,seconds,concat):[];
+  await runFile('ffmpeg',[...ffmpeg,...concat,'-t',String(seconds),'-map','0:v:0','-map','0:a:0?','-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p','-c:a','aac','-movflags','+faststart',sample],{cwd:root});
+  const captions=session.subtitles!==false&&aspect?await transcribeClip(runFile,sample,config,0,seconds):[];
   const outputOptions=aspect?encodingArgs(aspect):['-c','copy','-movflags','+faststart'];
   if(captions.length){
    const subtitleFilter=path.relative(root,assFile).replace(/\\/g,'/');
    await fs.promises.writeFile(assFile,makeAss({aspect,words:captions,start:0,duration:seconds,showTitle:false}),'utf8');
    outputOptions[1]+=`,ass=filename='${subtitleFilter}'`;
   }
-  await runFile('ffmpeg',[...ffmpeg,...concat,'-t',String(seconds),...outputOptions,out],{cwd:root});
+  await runFile('ffmpeg',[...ffmpeg,'-i',sample,'-t',String(seconds),...outputOptions,out],{cwd:root});
   completed=true;
   return {id,name:'Corte da live',date:new Date().toISOString(),aspect:aspect||undefined,hasSubtitles:!!captions.length,url:'/media/'+id+'.mp4'};
  }finally{
-  const scratch=completed?[list,assFile]:[list,assFile,out];
+  const scratch=completed?[list,assFile,sample]:[list,assFile,sample,out];
   await Promise.all(scratch.map(file=>fs.promises.unlink(file).catch(()=>{})));
  }
 }
