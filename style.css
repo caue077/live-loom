@@ -103,7 +103,7 @@ p { margin-bottom: 10px; }
 .dashboard-header p { margin-bottom:0; }
 .dashboard-kicker { color:#ffb7a9; font-size:12px; letter-spacing:.08em; text-transform:uppercase; font-weight:600; }
 .dashboard-overview { position:relative; isolation:isolate; padding:50px 0 0; margin-bottom:12px; }
-.dashboard-overview::before { content:""; position:absolute; z-index:-1; inset:0 0 20px 25%; background:linear-gradient(90deg,var(--bg) 0%,rgba(14,17,23,.94) 12%,rgba(14,17,23,.38) 40%,transparent 65%),url('/live-loom-overview.webp') right center / auto 100% no-repeat; pointer-events:none; }
+.dashboard-overview::before { content:""; position:absolute; z-index:-1; right:0; top:-20px; width:min(68%,720px); height:220px; background:radial-gradient(ellipse 21% 48% at 65% 50%,rgba(14,17,23,.65),transparent 100%),linear-gradient(to right,rgba(14,17,23,.96) 0%,rgba(14,17,23,.75) 32%,rgba(14,17,23,.22) 56%,transparent 72%),url('/live-loom-overview.webp') center / cover no-repeat; -webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 22%,rgba(0,0,0,.9) 48%,rgba(0,0,0,.32) 78%,transparent 100%); mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 22%,rgba(0,0,0,.9) 48%,rgba(0,0,0,.32) 78%,transparent 100%); pointer-events:none; }
 .overview-intro { min-height:94px; display:flex; flex-direction:column; justify-content:flex-end; padding-bottom:12px; }
 .overview-intro h1 { font-size:clamp(25px,2.1vw,32px); margin:4px 0; font-weight:650; }
 .overview-metrics { display:grid; grid-template-columns:1.3fr 1fr 1fr; gap:10px; }
@@ -298,4 +298,5 @@ p { margin-bottom: 10px; }
   .cut-queue { max-height: 155px; }
   .video-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 }
+
 
