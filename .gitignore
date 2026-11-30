@@ -1,0 +1,11 @@
+.next/
+node_modules/
+data/
+*.tsbuildinfo
+
+.env*
+!.env.example
+.npm-cache/
+vendor/
+__pycache__/
+design-audit/

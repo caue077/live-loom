@@ -1,0 +1,14 @@
+@import "tailwindcss";
+:root { color-scheme: dark; }
+body { background:#080b0e; color:#f5f6f8; font-family:Arial, sans-serif; }
+button, a, select { cursor:pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid #fb4652; outline-offset:2px; }
+@layer components {
+ .panel { @apply rounded-xl border border-[#282b32] bg-[#101217] p-4; }
+ .tile { @apply rounded-lg border border-[#2c2f36] bg-[#1a1d22] p-3; }
+ .btn { @apply rounded-lg border border-[#30343c] bg-[#17191e] px-4 py-2.5 text-sm font-semibold hover:brightness-125; }
+ .btn-primary { @apply border-0 bg-gradient-to-b from-[#ff3842] to-[#e60e1b] text-white shadow-[0_8px_22px_#e5152530]; }
+ .field { @apply rounded-lg border border-[#30343c] bg-[#101217] px-3 py-2.5 text-sm text-white placeholder:text-[#78808e]; }
+ .muted { @apply text-[#a4adba]; }
+ .eyebrow { @apply mb-2 text-[10px] font-extrabold uppercase tracking-wider text-[#ff303b]; }
+}
