@@ -33,6 +33,7 @@ function layout(body) {
      ${[nav[8],nav[9],nav[10]].map(([id,,label])=>`<a href="/${id}" data-page="${id}" ${page===id?'aria-current="page"':''}>${label}</a>`).join('')}
     </nav>
     ${routeLink('settings',`<span class="side-avatar" aria-hidden="true">${initial}</span><span><strong>${esc(state.name)}</strong><small>Conta pessoal</small></span>`,'side-account')}
+    <button type="button" class="side-logout" data-signout>↪ &nbsp; Sair da conta</button>
    </div>
   </div>
  </aside>
@@ -42,8 +43,24 @@ function layout(body) {
 }
 
 app.addEventListener('click',event=>{
+ const signout=event.target.closest('[data-signout]');
+ if(signout){signout.disabled=true;window.cloudSignOut();return;}
  const toggle=event.target.closest('.side-toggle');
  if(toggle)toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'));
+});
+
+app.addEventListener('submit',event=>{
+ const form=event.target.closest('[data-post-form]');if(!form)return;
+ event.preventDefault();const item=state.cuts.find(cut=>cut.id===form.dataset.postForm);if(!item)return;
+ const data=new FormData(form);item.name=String(data.get('title')||'').trim()||item.name;
+ item.description=String(data.get('description')||'').trim();item.hashtags=String(data.get('hashtags')||'').trim().split(/\s+/).filter(Boolean);
+ save();render();toast('Texto salvo neste navegador.');
+});
+app.addEventListener('click',async event=>{
+ const button=event.target.closest('[data-copy-post]');if(!button)return;
+ const data=new FormData(button.closest('form'));
+ const text=['title','description','hashtags'].map(key=>String(data.get(key)||'').trim()).filter(Boolean).join('\n\n');
+ try{await navigator.clipboard.writeText(text);toast('Texto copiado.');}catch{toast('Não foi possível copiar. Selecione e copie o texto manualmente.');}
 });
 
 function dashboard() {
@@ -98,7 +115,8 @@ function cutsPage(){
   <section class="cut-stage" aria-label="Player do corte">
    ${cut?`<div class="cut-screen"><video controls playsinline preload="metadata" aria-label="${esc(cut.name)}" data-video="${esc(cut.id)}"></video></div>
     <div class="cut-inspector"><div><h2>${esc(cut.name)}</h2><p>${esc(formatClipDate(cut.date))}${cut.aspect?' · '+esc(cut.aspect):''}</p></div>
-     <div class="row"><button class="quiet-danger" data-delete="${esc(cut.id)}" data-kind="cuts">Excluir</button><button class="primary" data-download="${esc(cut.id)}">Baixar clipe</button></div></div>`:
+     <div class="row"><button class="quiet-danger" data-delete="${esc(cut.id)}" data-kind="cuts">Excluir</button><button class="primary" data-download="${esc(cut.id)}">Baixar clipe</button></div></div>
+     <form class="post-copy" data-post-form="${esc(cut.id)}"><h3>Texto para publicação</h3><p class="muted tiny">Revise e edite as sugestões antes de publicar. Alterar este título não muda o texto já gravado no vídeo.</p><label>Título<input name="title" maxlength="100" value="${esc(cut.name)}" required></label><label>Descrição<textarea name="description" rows="3" maxlength="1000">${esc(cut.description||'')}</textarea></label><label>Hashtags<input name="hashtags" maxlength="300" value="${esc(Array.isArray(cut.hashtags)?cut.hashtags.join(' '):'')}"></label><div class="row"><button type="submit">Salvar texto</button><button type="button" data-copy-post>Copiar texto</button></div></form>`:
     `<div class="stage-empty">${emptyCuts()}</div>`}
   </section>
  </div>`;
@@ -122,9 +140,15 @@ function videosPage(){
  </div>`;
 }
 
-function generic(){let data={atividade:['ATIVIDADE','Atividade','Acompanhe suas ações e processamentos.'],biblioteca:['SEUS ARQUIVOS','Biblioteca','Seus arquivos em um só lugar.'],musicas:['SEUS ARQUIVOS','Músicas','Organize as músicas para seus vídeos.'],marca:['SEUS ARQUIVOS','Marca','Personalize a identidade dos seus cortes.'],plano:['CONTA','Plano','Conheça seu plano e seus créditos.'],settings:['CONTA','Configurações','Gerencie sua conta.'],ajuda:['SUPORTE','Ajuda','Encontre ajuda para usar o Live Loom.']};let [tag,title,sub]=data[page]||data.ajuda;let inner=page==='atividade'?state.activity.map(x=>`<div class="tile"><b>${esc(x.text)}</b><div class="muted tiny">${esc(x.date)}</div></div>`).join('')||'<div class="empty">Nenhuma atividade ainda.</div>':page==='settings'?`<form id="settings"><label for="settings-name">Nome</label><p><input id="settings-name" name="name" value="${esc(state.name)}" required></p><button class="primary">Salvar alterações</button></form>`:page==='plano'?'<div class="tile"><span class="pill">PLANO ATUAL</span><h2>Plano Grátis</h2><p>30 / 30 minutos</p><div class="meter"></div><p class="muted">A cobrança e os planos pagos não estão conectados nesta versão local.</p></div>':page==='ajuda'?'<div class="tile"><h3>Como começar?</h3><p class="muted">Envie um vídeo em Meus vídeos e use o editor manual para criar um corte. Para criar cortes automáticos, cole o link de uma transmissão pública em Ao vivo e inicie a captura.</p></div>':`<div class="empty">Nenhum item em ${title.toLowerCase()}.</div>`;return `<div class="eyebrow white">${tag}</div><h1>${title}</h1><p class="muted">${sub}</p><section class="panel">${inner}</section>`}
+function generic(){let data={nuvem:['CONTA','Backup','Gerencie seus arquivos na nuvem.'],atividade:['ATIVIDADE','Atividade','Acompanhe suas ações e processamentos.'],biblioteca:['SEUS ARQUIVOS','Biblioteca','Seus arquivos em um só lugar.'],musicas:['SEUS ARQUIVOS','Músicas','Organize as músicas para seus vídeos.'],marca:['SEUS ARQUIVOS','Marca','Personalize a identidade dos seus cortes.'],plano:['CONTA','Plano','Conheça seu plano e seus créditos.'],settings:['CONTA','Configurações','Gerencie sua conta.'],ajuda:['SUPORTE','Ajuda','Encontre ajuda para usar o Live Loom.']};let [tag,title,sub]=data[page]||data.ajuda;let inner=page==='nuvem'?'':page==='atividade'?state.activity.map(x=>`<div class="tile"><b>${esc(x.text)}</b><div class="muted tiny">${esc(x.date)}</div></div>`).join('')||'<div class="empty">Nenhuma atividade ainda.</div>':page==='settings'?`<form id="settings"><label for="settings-name">Nome</label><p><input id="settings-name" name="name" value="${esc(state.name)}" required></p><button class="primary">Salvar alterações</button></form><p>${routeLink('nuvem','Gerenciar backup na nuvem','link')}</p>`:page==='plano'?'<div class="tile"><span class="pill">PLANO ATUAL</span><h2>Plano Grátis</h2><p>30 / 30 minutos</p><div class="meter"></div><p class="muted">A cobrança e os planos pagos não estão conectados nesta versão local.</p></div>':page==='ajuda'?'<div class="tile"><h3>Como começar?</h3><p class="muted">Envie um vídeo em Meus vídeos e use o editor manual para criar um corte. Para criar cortes automáticos, cole o link de uma transmissão pública em Ao vivo e inicie a captura.</p></div>':`<div class="empty">Nenhum item em ${title.toLowerCase()}.</div>`;return `<div class="eyebrow white">${tag}</div><h1>${title}</h1><p class="muted">${sub}</p><section class="panel">${inner}</section>`}
+function showWelcome(){
+ app.innerHTML=`<div class="welcome-page"><header class="welcome-nav"><div class="welcome-brand"><img src="/live-loom-icon.png" alt=""><strong>Live<span>Loom</span></strong></div><button data-welcome-login>Entrar</button></header><main class="welcome-main"><div class="welcome-copy"><p class="welcome-kicker">SEU ESTÚDIO DE CORTES</p><h1>Grandes momentos merecem ir mais longe.</h1><p>Transforme suas lives e vídeos em clipes prontos para compartilhar. Seu conteúdo, suas melhores histórias, em um só lugar.</p><div class="welcome-actions"><button class="primary" data-welcome-login>Começar agora <span aria-hidden="true">→</span></button><a href="#como-funciona">Conhecer o Live Loom</a></div><div class="welcome-platforms">KICK <span>•</span> TWITCH <span>•</span> YOUTUBE</div></div><div class="welcome-art" aria-hidden="true"></div></main><section class="welcome-features" id="como-funciona"><p class="welcome-kicker">FEITO PARA CRIADORES</p><h2>Da transmissão ao próximo corte.</h2><div><article><b>01</b><h3>Conecte sua live</h3><p>Adicione o link de uma transmissão pública e acompanhe pelo estúdio.</p></article><article><b>02</b><h3>Encontre momentos</h3><p>Use a IA para identificar trechos ou crie um corte manualmente.</p></article><article><b>03</b><h3>Compartilhe sua história</h3><p>Acesse seus clipes e baixe seus momentos favoritos.</p></article></div></section></div>`;
+ app.querySelectorAll('[data-welcome-login]').forEach(button=>button.addEventListener('click',()=>{app.innerHTML='';window.mountCloudAccount?.(true)}));
+}
 function render(){
+ if(!window.cloudSignedIn?.()){showWelcome(); return;}
  app.innerHTML=layout(page==='dashboard'?dashboard():page==='ao-vivo'?live():page==='cuts'?cutsPage():page==='videos'?videosPage():generic());
+ if(page==='nuvem')window.mountCloudAccount?.();
  document.querySelectorAll('[data-video]').forEach(async video=>{
   const item=[...state.videos,...state.cuts].find(entry=>entry.id===video.dataset.video);
   if(item?.url){video.src=item.url;return}
